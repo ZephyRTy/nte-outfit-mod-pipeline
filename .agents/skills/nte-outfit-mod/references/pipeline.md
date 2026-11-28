@@ -92,23 +92,22 @@ Copy-Item "<任意社区 mod 的 347B pak.disabled>" "$W\zzz_Akane_StrapsHotpant
 Copy-Item "$W\zzz_*" "$GAME\Client\WindowsNoEditor\HT\Content\Paks\AuroraMods\AU GRP - <角色>\<mod名>\"
 ```
 
-## 当前可用基线（0.33.x，已实测：显示 + 动画 + 自定义材质 + 肤色正常）
+## 当前可用基线（2026-11 实战版：完整 83 表情 Morph + 自定义 MIC 贴图 + 零穿模）
 
 | 项 | 配置 |
 |---|---|
-| cook | 带版本（UE4=522 / UE5=1017 / 12 CV） |
-| morph | 无（打包 morph 会 Fatal） |
-| LOD | 1 级（社区 mod 普遍如此；`regenerate_lod` 在 50k+ 顶点网格上可能挂死，别轻易用） |
-| 网格 | 身体岛（裸体）+ 头/脸/发 + 新服装（背带/热裤/腰带/鞋）；约 52k 顶点 |
-| 身体材质 | `MI_player_057_Akane_fashion3_a` + **打包作者 4 张贴图**（含皮肤区域）→ 肤色正常 |
-| 服装材质 | 路线 1 游戏材质，或路线 2 自建 MIC（父材质 `MI_CharacterToon_Lit_MatCap` 占位）+ 自建贴图 |
-| Skeleton | `/Game/Characters/Player/057_Akane_fashion2/player_057_Akane_fashion2_skin_Skeleton`（不打包，但 cook 目录要包含 fashion2） |
+| cook | `-unversioned`（`bUnversioned = True`，带 morph 必须） |
+| morph | 完整 83 个游戏白名单表情（`prune_morphs.py` 裁剪 + 稀疏化 + `Basis` 眼部偏移修复，`MorphData ≈ 1615`，`NaN=0`） |
+| FBX 后处理 | `fbx2json.py` → 只删 Armature Null `NodeAttribute`（保留 Model）→ `json2fbx.py` |
+| UE 导入 / Fixup | `ImportAkaneF2MorphRaw.py`（`Rotator(0,0,0)` + `scale 0.01`）+ `FixupMDGarment.py` |
+| LOD | 1 级（社区 mod 普遍如此；`regenerate_lod` 在 50k+ 顶点网格上可能挂死，默认跳过） |
+| 身体材质 | `MIC_SkinBody`（父材质指向游戏 `MI_player_057_Akane_fashion2_a`，覆盖 4 张皮肤贴图，父材质不打包） |
+| 服装材质 | 路线 1 游戏材质，或路线 2 自建 MIC（父材质指向游戏同槽位 `MI_player_...`，覆盖自建 BaseColor / Normal 贴图） |
+| Skeleton | `/Game/Characters/Player/057_Akane_fashion2/player_057_Akane_fashion2_skin_Skeleton`（360 骨，不打包，cook 目录包含 fashion2） |
 | PostProcessAnimBlueprint | 空（不需要 Ctrl+K 时） |
-| 防穿插 | 服装顶点沿身体法线外推 1.0~1.5cm |
-| 容器 | `zzz_Akane_StrapsHotpants_999_P.{utoc,ucas,pak}`（`.pak` 必须有！） |
-| 安装位置 | `AuroraMods\AU GRP - 明音凛·全金属摇滚\明音凛·全金属摇滚-背带热裤\` |
-
-容器典型内容（~15 个包）：网格 + 5 个自建 MIC + 5 张自建贴图 + 4 张作者服装贴图（+ 可选 Bowknot 资产）。
+| 离线校验 | `meshverify validate / poses / ver / mic` + `morphprobe` + Blender 65° 前踢 QC 渲染 |
+| 容器 | `zzz_Akane_<Name>_f2_999_P.{utoc,ucas,pak}`（347B `.pak` 存根必须有！） |
+| 版本归档与安装 | 每次改包递增语义化版本号，同步 `out/`、`mod.json` 与 `AuroraMods` 目录名，旧版自动 `.pak.disabled` |
 
 ## 材质与外观（详见 references/materials.md）
 

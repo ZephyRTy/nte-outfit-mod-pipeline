@@ -247,12 +247,14 @@ out\AU GRP - <角色>\<mod名>-v<版本>\
 | 模型趴在地上 / 蒙皮拉花 | 顶点是 Y-up；检查 cooked 顶点 `Z≈150` 而不是 `Y≈150`。**不带 morph** 用 `import_rotation Rotator(-90,0,0)`；**带 morph** 用 `Rotator(0,0,0)` + `scale 0.01` |
 | 能显示但只有 T-pose | 网格 `Skeleton` 没指向游戏共享骨架（且该目录要进 cook 列表）；**如果加了 morph，多半是骨骼 36x 根**（Armature Null 节点）|
 | 模型每几秒闪烁 / 炸成巨大色块 | 形态键位移被放大 100×（UE 把位移当绝对坐标读）→ 按「带 morph 三步法」重导 |
+| 微微闭眼/眨眼时眼睛形状反转 | `Basis` 烘进了 `look_U` 偏移（其他 82 个表情携带统一反向偏移）→ 用 `prune_morphs.py` 自动还原 `Basis` 眼周顶点 |
 | 脸和身体肤色不一致（身体发灰、发平） | 皮肤 MIC 父材质太"裸"，缺 `RampAltas`/`RampID` → 换成游戏同槽位材质，只覆盖 4 张贴图 |
 | 衣服变**灰白格子** | 用了自建 Material（加载失败）→ 改游戏材质或 MIC |
 | **身体消失**（只剩衣服/头发飘着） | 把含身体的 section 整段删了；身体是大块材质里的独立网格岛 |
 | 皮肤**黑红紧身衣/灰白花纹** | 身体缺作者 4 张服装贴图 → 打包它们 |
 | **头饰红白**改不掉 | 游戏发型贴图自带花纹，非独立几何；换作者 Bowknot 资产或接受 |
-| 服装**嵌进身体** | 用防穿插脚本把服装顶点沿身体法线外推 1.0~1.5cm |
+| 服装**嵌进身体** / 短裙抬腿穿模或前中线僵硬 | 常规穿插沿法线外推；贴身短裙用「前后解耦权重 + 下摆跨中线桥接」（见 `pitfalls.md` §16） |
+| 隔离桌面运行 UE5.6 报 `0xC0000142` | UE5.6 需要交互桌面会话 → 启动 `启动本地打包监听.bat`（`tools/ue_build_watcher.ps1`）通过任务队列执行 |
 | 容器挂载了但闪退在游戏逻辑里 | 容器中带了与当前游戏版本不兼容的第三方 ABP/BP 资产 |
 
 ## 工具链
@@ -281,8 +283,7 @@ dotnet "$T\mv\bin\Debug\net10.0\meshverify.dll" validate <容器目录> <包路�
 - `meshverify` / `morphprobe` 是 net10.0，`exportmap` 是 net8.0（各用对应的 dotnet 运行时）。
 - 依赖 `CUE4Parse` / `UAssetAPI` NuGet 包，`dotnet build` 自动还原（首次需联网）。
 - 读加密容器要 CN AES key（见上面「适用环境速查」）。
-- 带 morph 这条路的四个关键脚本都在 `scripts/templates/`：`build_shorts_mod_v6.py`（建模+权重+morph）、
-  `prune_morphs.py`（白名单+稀疏化）、`drop_attr.py`（只删 NodeAttribute）、`ImportAkaneF2MorphRaw.py` / `ImportAkaneF2Morph.py`（导入）。
+- 带 morph 这条路的关键脚本：`tools/prune_morphs.py`（白名单 + 稀疏化 + `Basis` 眼部偏移修复）、`tools/build_md_final.ps1`（FBX 删 NodeAttribute + UE 导入/Fixup/Cook/retoc/校验一条龙）、`work/UE_Project/HT/SourceAssets/ImportAkaneF2MorphRaw.py` & `FixupMDGarment.py`。
 
 ## 带 morph（表情）的网格：三步法（2026-11 实战打通，照抄即可）
 
@@ -294,8 +295,8 @@ dotnet "$T\mv\bin\Debug\net10.0\meshverify.dll" validate <容器目录> <包路�
 - 把 |位移| < 0.01cm 的顶点吸附回 Basis：**不吸附的话每个形态键都"覆盖全部顶点"**
   （FBX 往返的浮点噪声），morph 数据会从 ~3000 批膨胀到 ~64000 批。
 - 导出 `armature_nodetype='ROOT'`。
-- 参考实现：`scripts/templates/prune_morphs.py`（含 numpy 批量吸附、MORPH_DUMMY 垫位、导出 glb/fbx 两种模式）。
-  带 morph 的建模主脚本见 `scripts/templates/build_shorts_mod_v6.py`（v5 是无 morph 版）。
+- 参考实现：`tools/prune_morphs.py`（含 numpy 批量吸附、`MORPH_DUMMY` 垫位、以及 `Basis` 眼部 `look_U` 偏移自动修复）。
+- **眼部 Morph 反转坑（实测已解决）**：若底模 `Basis` 误烘入了某个表情（如 `look_U` 约 1544 个眼周顶点），会导致 `look_U` 变空、其余 82 个表情携带统一反向偏移，进游戏微微闭眼时眼睛形状反转。`prune_morphs.py` 会通过 `jawOpen` 与 `mouthPucker` 共有非零顶点交集自动还原 `Basis`（不碰身体与 `vert0`），同时使 `MorphData` 体积减半（如 `3160 → 1615`）。
 
 **第 2 步：FBX JSON 只删 Armature 的 NodeAttribute（关键中的关键）**
 
