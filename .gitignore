@@ -1,0 +1,95 @@
+# ==============================================================================
+# NTE Outfit Mod Pipeline — .gitignore
+# Strictly excludes copyrighted game assets, large binaries, caches, and builds.
+# ==============================================================================
+
+# --- Outputs, references, third-party textures ---
+out/
+ref/
+resources/
+HANDOFF.md
+
+# --- Upstream model/texture authoring & outfit-specific scripts (kept local, excluded from generic pipeline repo) ---
+docs/MD服装对接规范.md
+docs/衣物建模方法论.md
+tools/export_ref_for_tripo.py
+tools/export_md_avatar.py
+tools/ingest_md.ps1
+tools/ingest_md_garment.py
+tools/paint_denim_skirt_detail.py
+tools/stylize_denim_lightwash.py
+tools/make_seamless_denim.py
+tools/pack_denim_skirt.ps1
+tools/install_denim_skirt.ps1
+tools/inspect_glb.py
+tools/inspect_obj.py
+
+# --- Binary / 3D / UE / Archive assets ---
+*.pak
+*.pak.disabled
+*.ucas
+*.utoc
+*.uasset
+*.uexp
+*.ubulk
+*.usmap
+*.fbx
+*.blend
+*.blend1
+*.obj
+*.mtl
+*.glb
+*.gltf
+*.psk
+*.psa
+*.png
+*.jpg
+*.jpeg
+*.tga
+*.dds
+*.exr
+*.zip
+*.7z
+*.rar
+*.exe
+*.dll
+*.pdb
+*.so
+*.log
+*.pyc
+__pycache__/
+
+# --- Downloaded third-party tools & caches under tools/ ---
+tools/blender/
+tools/dotnet8/
+tools/dotnet10/
+tools/dotnet-home/
+tools/dotnet-home10/
+tools/nuget-http-cache/
+tools/nuget-http-cache-meshconv/
+tools/nuget-packages/
+tools/FModel/
+tools/NTE-UE5.6-custom/
+tools/cue4parse-src/
+tools/uassetapi-src/
+tools/ddc/
+
+# --- .NET build artifacts ---
+**/bin/
+**/obj/
+
+# --- work/ directory: ignore everything EXCEPT UE Python scripts & text manifests ---
+work/*
+!work/UE_Project/
+work/UE_Project/*
+!work/UE_Project/HT/
+work/UE_Project/HT/*
+!work/UE_Project/HT/SourceAssets/
+work/UE_Project/HT/SourceAssets/*
+!work/UE_Project/HT/SourceAssets/*.py
+
+!work/base_master/
+work/base_master/*
+!work/base_master/MANIFEST.md
+!work/base_master/BUILD_CHECKLIST.txt
+!work/base_master/game_morph_whitelist.txt

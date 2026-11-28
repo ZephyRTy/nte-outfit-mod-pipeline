@@ -1,0 +1,49 @@
+本目录是一次构建（build）的独立工作区。
+
+起始文件：base.fbx —— 从 work\base_master\nude_master.fbx 复制而来（只读母本的副本，可任意破坏）。
+SHA256 应等于 work\base_master\SHA256.txt 中 nude_master.fbx 那一行。
+
+======================== 构建流水线（顺序不可乱） ========================
+
+1) 服装几何
+   tools\build_*.py  <本目录>\base.fbx  <服装源>  <本目录>\out_raw.fbx  ...
+   要求：只在 base.fbx 的副本上操作；权重转移只取样 slot 7（cloth1/身体），
+         输出前必须确认没有任何 hair 骨骼影响。
+
+2) 形态键稀疏化（必须在合并完服装之后跑）
+   tools\prune_morphs.py  <本目录>\out_raw.fbx  <本目录>\out_pruned.fbx
+   要求：MORPH_DUMMY 保留在 index 1；游戏白名单外的 morph 全部删除；
+         |delta| < 0.01cm 的位移吸附到 Basis。
+
+3) FBX 节点修补（删 Armature 的 NodeAttribute，保留 Model 节点）
+   tools\build_*_final.ps1 内部已包含；手工做时必须只删 NodeAttribute。
+
+4) 导入 UE 项目
+   work\UE_Project\HT\SourceAssets\ImportAkaneF2MorphRaw.py
+   import_rotation = Rotator(0,0,0)，import_uniform_scale = 0.01
+
+5) 材质 / 贴图
+   Fixup*.py —— MIC_SkinBody 父材质必须是 MI_player_057_Akane_fashion2_a，
+   且不要把它打进包（用游戏自带的）。
+
+6) 烘焙
+   UnrealEditor-Cmd ... -run=cook ... **必须带 -unversioned**
+   （versioned 包 + morph => EXCEPTION_ACCESS_VIOLATION，已验证）
+
+7) 组装 + 打包
+   retoc to-zen --version UE5_6
+   容器名必须带 _999_P
+
+======================== 出包前自检（全过才算完） ========================
+
+meshverify validate  -> bones=360 / sections 数量符合预期 /
+                        vert0.Pos = X=4.629 Y=-2.613 Z=150.769
+meshverify poses     -> [0] root 的旋转不含 0.707（含则是多了一根骨）
+morphchk             -> MorphData 与 morph 数匹配，min/max 在 ±1 内
+meshverify ver       -> bUnversioned = True
+meshverify mic       -> MIC_SkinBody.Parent = MI_player_057_Akane_fashion2_a
+渲染                  -> 4 视图 + >=3 个极端姿态（抬臂/屈膝/扭转），不是只看 T-pose
+
+======================== 交付前 ========================
+游戏必须完全退出（确认无 HTGame.exe）才能写 Paks\AuroraMods。
+同一 fashion2 槽位同时只能启用一个 mod（.pak 存在 = 启用，.pak.disabled = 禁用）。

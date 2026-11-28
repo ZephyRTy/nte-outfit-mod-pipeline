@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
+<ItemGroup><ProjectReference Include="D:\project\mod\tools\cue4parse-src\CUE4Parse-master\CUE4Parse-Conversion\CUE4Parse-Conversion.csproj" /></ItemGroup>
+</Project>
